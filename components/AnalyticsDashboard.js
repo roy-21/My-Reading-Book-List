@@ -1,12 +1,15 @@
 "use client";
-import { useState, useEffect } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, LineChart, Line, CartesianGrid,
 } from "recharts";
 import { BarChart3, PieChart as PieIcon, TrendingUp, Award, BookOpen } from "lucide-react";
 
-const COLORS = ["#6366f1", "#22d3ee", "#fbbf24", "#fb7185", "#34d399", "#818cf8", "#0ea5e9", "#ec4899"];
+import { averageRating } from "@/lib/books";
+
+// Chart colors are passed to SVG attributes, so they must be literal values (no CSS vars).
+const GOLD = "#FFC900";
+const COLORS = [GOLD, "#22d3ee", "#fb7185", "#34d399", "#a78bfa", "#f97316", "#0ea5e9", "#ec4899"];
 
 const MONTH_ORDER = [
   "January", "February", "March", "April", "May", "June",
@@ -22,7 +25,7 @@ function ChartTooltip({ active, payload, label }) {
       boxShadow: 'var(--shadow-card)'
     }}>
       <p style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: 2 }}>{label || payload[0].name}</p>
-      <p style={{ color: '#818cf8' }}>
+      <p style={{ color: 'var(--accent-text)' }}>
         <span style={{ fontWeight: 700 }}>{payload[0].value}</span> {payload[0].value === 1 ? "book" : "books"}
       </p>
     </div>
@@ -30,7 +33,8 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 const COLOR_MAP = {
-  blue:    { bg: "rgba(99, 102, 241, 0.08)", border: "rgba(99, 102, 241, 0.12)", text: "#818cf8" },
+  blue:    { bg: "rgba(14, 165, 233, 0.08)", border: "rgba(14, 165, 233, 0.15)", text: "#38bdf8" },
+  gold:    { bg: "rgba(var(--accent-rgb), 0.1)", border: "rgba(var(--accent-rgb), 0.25)", text: "var(--accent-text)" },
   emerald: { bg: "rgba(52, 211, 153, 0.08)", border: "rgba(52, 211, 153, 0.12)", text: "#34d399" },
   amber:   { bg: "rgba(251, 191, 36, 0.08)", border: "rgba(251, 191, 36, 0.12)", text: "#fbbf24" },
   rose:    { bg: "rgba(251, 113, 133, 0.08)", border: "rgba(251, 113, 133, 0.12)", text: "#fb7185" },
@@ -56,21 +60,8 @@ function StatCard({ icon: Icon, value, label, color }) {
 }
 
 export default function AnalyticsDashboard({ books }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => { setMounted(true); }, []);
-
-  if (!mounted) {
-    return (
-      <div className="surface" style={{ padding: '2rem', textAlign: 'center', minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ width: 28, height: 28, border: '2px solid #6366f1', borderTopColor: 'transparent', borderRadius: '50%' }} className="animate-spin" />
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Loading analytics...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // Only rendered after the library has loaded in the browser, so no
+  // client-mount guard is needed for Recharts here.
   // Genre distribution
   const genreCounts = {};
   books.forEach((b) => { genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1; });
@@ -98,9 +89,7 @@ export default function AnalyticsDashboard({ books }) {
     .map(({ label, count }) => ({ name: label, books: count }));
 
   const completedCount = books.filter((b) => b.status === "completed").length;
-  const avgRating = books.length > 0
-    ? (books.reduce((acc, b) => acc + b.rating, 0) / books.length).toFixed(1)
-    : "0.0";
+  const avgRating = averageRating(books);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }} className="animate-fade-in">
@@ -109,7 +98,7 @@ export default function AnalyticsDashboard({ books }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={BookOpen} value={books.length} label="Total Books" color="blue" />
         <StatCard icon={TrendingUp} value={completedCount} label="Completed" color="emerald" />
-        <StatCard icon={Award} value={`${avgRating}★`} label="Avg Rating" color="amber" />
+        <StatCard icon={Award} value={`${avgRating}★`} label="Avg Rating" color="gold" />
         <StatCard icon={BarChart3} value={Object.keys(genreCounts).length} label="Genres" color="rose" />
       </div>
 
@@ -122,7 +111,7 @@ export default function AnalyticsDashboard({ books }) {
         {/* Donut */}
         <div className="surface" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', height: 340 }}>
           <div className="flex items-center gap-2" style={{ marginBottom: '0.75rem' }}>
-            <PieIcon size={14} style={{ color: '#818cf8' }} />
+            <PieIcon size={14} style={{ color: 'var(--accent-text)' }} />
             <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)' }}>Genre Distribution</h3>
           </div>
           {genreData.length > 0 ? (
@@ -186,7 +175,7 @@ export default function AnalyticsDashboard({ books }) {
         {/* Rating Bar Chart */}
         <div className="surface md:col-span-3" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', height: 280 }}>
           <div className="flex items-center gap-2" style={{ marginBottom: '0.75rem' }}>
-            <Award size={14} style={{ color: '#fbbf24' }} />
+            <Award size={14} style={{ color: 'var(--accent-text)' }} />
             <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)' }}>Rating Distribution</h3>
           </div>
           <div style={{ flex: 1, width: '100%', minHeight: 0 }}>
@@ -194,8 +183,8 @@ export default function AnalyticsDashboard({ books }) {
               <BarChart data={ratingData} margin={{ top: 8, right: 8, left: -25, bottom: 0 }}>
                 <defs>
                   <linearGradient id="ratingGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.8} />
-                    <stop offset="100%" stopColor="#fbbf24" stopOpacity={0.15} />
+                    <stop offset="0%" stopColor={GOLD} stopOpacity={0.9} />
+                    <stop offset="100%" stopColor={GOLD} stopOpacity={0.2} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />

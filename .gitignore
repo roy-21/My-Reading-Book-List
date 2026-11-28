@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+!.env.example
+
+# local dev library data (written by /api/library when no Redis is configured)
+/data/library.json
+
 # vercel
 .vercel
 

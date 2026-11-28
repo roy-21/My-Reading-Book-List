@@ -7,7 +7,7 @@ export const metadata = {
   description:
     "A personal portfolio showcasing my reading journey — from data science and technology to philosophy and fiction. Explore my curated book collection with analytics and insights.",
   keywords: ["reading list", "books", "data science", "portfolio", "book reviews"],
-  authors: [{ name: "My Reading List" }],
+  authors: [{ name: "Sojib Roy" }],
   openGraph: {
     title: "My Reading List — A Curated Book Collection",
     description: "Explore my curated book collection with interactive analytics and insights.",
@@ -17,10 +17,10 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#0c0e14" />
+        <meta name="theme-color" content="#08090B" />
         <script dangerouslySetInnerHTML={{
           __html: `
             (function() {
