@@ -1,15 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
-import { X, Star, Plus } from "lucide-react";
-
-const GRADIENT_PRESETS = [
-  { name: "Slate",      value: "from-neutral-800 to-neutral-900" },
-  { name: "Navy",       value: "from-slate-900 to-blue-950" },
-  { name: "Forest",     value: "from-slate-900 to-emerald-950" },
-  { name: "Wine",       value: "from-slate-900 to-rose-950" },
-  { name: "Charcoal",   value: "from-neutral-900 to-neutral-950" },
-  { name: "Aubergine",  value: "from-slate-900 to-purple-950" },
-];
+import { useState } from "react";
+import { X, Star, Plus, Pencil } from "lucide-react";
+import { VERDICTS, VERDICT_ORDER } from "@/lib/books";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -18,50 +10,48 @@ const MONTHS = [
 
 const GENRES = [
   "Technology", "Self-Growth", "Psychology", "Philosophy",
-  "Fiction", "Science", "History", "Biography", "Business", "Other",
+  "Fiction", "Poetry", "Science", "History", "Biography", "Business", "Other",
 ];
 
-const INITIAL_STATE = {
-  title: "", author: "", genre: "Technology", status: "completed",
-  rating: 5, startYear: new Date().getFullYear(),
-  startMonth: MONTHS[new Date().getMonth()],
-  review: "", takeaway: "", quote: "",
-  coverGradient: GRADIENT_PRESETS[0].value,
-};
+const optionStyle = { background: "var(--bg-input-option)", color: "var(--text-main)" };
 
-export default function BookModal({ isOpen, onClose, onSave, bookToEdit }) {
-  const [form, setForm] = useState(INITIAL_STATE);
+function initialForm(book) {
+  return {
+    title: book?.title || "",
+    author: book?.author || "",
+    genre: book?.genre || "Technology",
+    status: book?.status || "completed",
+    rating: book?.rating || 5,
+    verdict: book?.verdict || "",
+    startYear: book?.startYear || new Date().getFullYear(),
+    startMonth: book?.startMonth || MONTHS[new Date().getMonth()],
+    review: book?.review || "",
+    takeaway: book?.takeaway || "",
+    notes: book?.notes || "",
+    quote: book?.quote || "",
+    coverGradient: book?.coverGradient || "from-neutral-800 to-neutral-900",
+  };
+}
 
-  useEffect(() => {
-    if (bookToEdit) {
-      setForm({
-        title: bookToEdit.title || "",
-        author: bookToEdit.author || "",
-        genre: bookToEdit.genre || "Technology",
-        status: bookToEdit.status || "completed",
-        rating: bookToEdit.rating || 5,
-        startYear: bookToEdit.startYear || new Date().getFullYear(),
-        startMonth: bookToEdit.startMonth || MONTHS[new Date().getMonth()],
-        review: bookToEdit.review || "",
-        takeaway: bookToEdit.takeaway || "",
-        quote: bookToEdit.quote || "",
-        coverGradient: bookToEdit.coverGradient || GRADIENT_PRESETS[0].value,
-      });
-    } else {
-      setForm(INITIAL_STATE);
-    }
-  }, [bookToEdit, isOpen]);
+export default function BookModal({ isOpen, onClose, onSave, bookToEdit, knownGenres = [] }) {
+  // The parent remounts this modal (via `key`) each time it opens, so the
+  // form is initialised once from `bookToEdit` without an effect.
+  const [form, setForm] = useState(() => initialForm(bookToEdit));
+  // Only an existing book (with an id) is being edited. Books pre-filled
+  // from the queue have no id and are saved as new books.
+  const isEdit = Boolean(bookToEdit?.id);
+  const genreOptions = [...new Set([...GENRES, ...knownGenres, form.genre].filter(Boolean))];
 
   if (!isOpen) return null;
 
-  const update = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
+  const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+  const canSave = form.title.trim() && form.author.trim();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.author.trim()) return;
-
+    if (!canSave) return;
     onSave({
-      id: bookToEdit ? bookToEdit.id : Date.now().toString(),
+      id: isEdit ? bookToEdit.id : Date.now().toString(),
       ...form,
       rating: Number(form.rating),
       startYear: Number(form.startYear),
@@ -70,157 +60,124 @@ export default function BookModal({ isOpen, onClose, onSave, bookToEdit }) {
   };
 
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 50,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'rgba(15, 23, 42, 0.7)', backdropFilter: 'blur(8px)',
-      padding: '1rem', overflowY: 'auto'
-    }}>
-      <div
-        style={{
-          width: '100%', maxWidth: 640, overflow: 'hidden',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-color)', borderRadius: '1rem',
-          boxShadow: 'var(--shadow-lg)',
-          position: 'relative', display: 'flex', flexDirection: 'column', margin: 'auto', maxHeight: '90vh'
-        }}
+    <div
+      style={{
+        position: "fixed", inset: 0, zIndex: 60,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: "rgba(8, 9, 11, 0.6)", backdropFilter: "blur(6px)",
+        padding: "1rem",
+      }}
+      onClick={onClose}
+    >
+      <form
+        onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
+        className="animate-slide-up"
+        style={{
+          width: "100%", maxWidth: 620, maxHeight: "92vh",
+          background: "var(--bg-page)", border: "1px solid var(--border-color)",
+          borderRadius: "1rem", boxShadow: "var(--shadow-lg)",
+          display: "flex", flexDirection: "column", overflow: "hidden",
+        }}
       >
         {/* Header */}
-        <div style={{ 
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)'
-        }}>
-          <div className="flex items-center gap-2">
-            <Plus size={16} style={{ color: '#818cf8' }} />
-            <h2 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-highlight)' }}>
-              {bookToEdit ? "Edit Book" : "Add New Book"}
-            </h2>
-          </div>
-          <button onClick={onClose} style={{ padding: 4, borderRadius: 6, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', transition: 'color 0.2s' }}
-            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-highlight)'}
-            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>
-            <X size={16} />
-          </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1.1rem 1.5rem", borderBottom: "1px solid var(--border-color)" }}>
+          <h2 className="font-display" style={{ fontSize: "1.25rem", fontWeight: 600, color: "var(--text-highlight)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            {isEdit ? <Pencil size={16} /> : <Plus size={18} />}
+            {isEdit ? "Edit book" : "Add a book"}
+          </h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-
-          {/* Title & Author */}
+        {/* Fields */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Title *</label>
-              <input type="text" required value={form.title} onChange={(e) => update("title", e.target.value)}
-                placeholder="e.g. Clean Code" className="input-dark" />
+              <label className="field-label">Title *</label>
+              <input className="input-dark" required value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="e.g. Deep Work" />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Author *</label>
-              <input type="text" required value={form.author} onChange={(e) => update("author", e.target.value)}
-                placeholder="e.g. Robert C. Martin" className="input-dark" />
+              <label className="field-label">Author *</label>
+              <input className="input-dark" required value={form.author} onChange={(e) => update("author", e.target.value)} placeholder="e.g. Cal Newport" />
             </div>
           </div>
 
-          {/* Genre & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Genre</label>
-              <select value={form.genre} onChange={(e) => update("genre", e.target.value)} className="input-dark cursor-pointer">
-                {GENRES.map((g) => <option key={g} value={g} style={{ background: 'var(--bg-input-option)', color: 'var(--text-main)' }}>{g}</option>)}
+              <label className="field-label">Status</label>
+              <select className="input-dark" value={form.status} onChange={(e) => update("status", e.target.value)}>
+                <option value="completed" style={optionStyle}>Finished</option>
+                <option value="reading" style={optionStyle}>Reading now</option>
+                <option value="to-read" style={optionStyle}>Up next</option>
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Status</label>
-              <select value={form.status} onChange={(e) => update("status", e.target.value)} className="input-dark cursor-pointer">
-                <option value="completed" style={{ background: 'var(--bg-input-option)', color: 'var(--text-main)' }}>Completed</option>
-                <option value="reading" style={{ background: 'var(--bg-input-option)', color: 'var(--text-main)' }}>Currently Reading</option>
-                <option value="to-read" style={{ background: 'var(--bg-input-option)', color: 'var(--text-main)' }}>To Read</option>
+              <label className="field-label">Verdict</label>
+              <select className="input-dark" value={form.verdict} onChange={(e) => update("verdict", e.target.value)}>
+                <option value="" style={optionStyle}>Auto (from rating)</option>
+                {VERDICT_ORDER.map((v) => <option key={v} value={v} style={optionStyle}>{VERDICTS[v].label}</option>)}
               </select>
             </div>
           </div>
 
-          {/* Rating, Year, Month */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Rating</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-input)', border: '1px solid var(--border-color)', borderRadius: 12, padding: '0.5rem 0.75rem' }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <button key={s} type="button" onClick={() => update("rating", s)} 
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', transition: 'transform 0.15s', padding: 0 }}
-                    onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.15)'}
-                    onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                    <Star size={16} className={s <= form.rating ? "fill-amber-400 text-amber-400" : "text-gray-400"} />
-                  </button>
-                ))}
-              </div>
+              <label className="field-label">Genre</label>
+              <select className="input-dark" value={form.genre} onChange={(e) => update("genre", e.target.value)}>
+                {genreOptions.map((g) => <option key={g} value={g} style={optionStyle}>{g}</option>)}
+              </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Year</label>
-              <input type="number" value={form.startYear} onChange={(e) => update("startYear", e.target.value)} className="input-dark" />
+              <label className="field-label">Year</label>
+              <input type="number" className="input-dark" value={form.startYear} onChange={(e) => update("startYear", e.target.value)} />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Month</label>
-              <select value={form.startMonth} onChange={(e) => update("startMonth", e.target.value)} className="input-dark cursor-pointer">
-                {MONTHS.map((m) => <option key={m} value={m} style={{ background: 'var(--bg-input-option)', color: 'var(--text-main)' }}>{m}</option>)}
+              <label className="field-label">Month</label>
+              <select className="input-dark" value={form.startMonth} onChange={(e) => update("startMonth", e.target.value)}>
+                {MONTHS.map((m) => <option key={m} value={m} style={optionStyle}>{m}</option>)}
               </select>
             </div>
           </div>
 
-          {/* Cover Gradient */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Card Color</label>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {GRADIENT_PRESETS.map((p) => (
-                <button key={p.name} type="button" onClick={() => update("coverGradient", p.value)}
-                  className={`bg-gradient-to-br ${p.value}`}
-                  style={{
-                    height: 36, borderRadius: 10, fontSize: '0.55rem', fontWeight: 700, color: 'rgba(255,255,255,0.8)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                    border: form.coverGradient === p.value ? '2px solid #818cf8' : '2px solid transparent',
-                    boxShadow: form.coverGradient === p.value ? '0 0 0 2px rgba(99,102,241,0.15)' : 'none',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  {p.name}
+            <label className="field-label">Rating</label>
+            <div style={{ display: "flex", gap: 4 }}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <button key={s} type="button" onClick={() => update("rating", s)} aria-label={`${s} stars`}
+                  style={{ background: "none", border: "none", cursor: "pointer", padding: 2 }}>
+                  <Star size={22} className={s <= form.rating ? "star-filled" : "star-empty"} fill="currentColor" />
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Review */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Review</label>
-            <textarea value={form.review} onChange={(e) => update("review", e.target.value)}
-              placeholder="Your thoughts on this book..." rows={3} className="input-dark" style={{ resize: 'none' }} />
+            <label className="field-label">Should you read it? (my honest opinion)</label>
+            <textarea className="input-dark" rows={3} style={{ resize: "vertical" }} value={form.review} onChange={(e) => update("review", e.target.value)} placeholder="Who is this book for, and is it worth the time?" />
           </div>
 
-          {/* Takeaway */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Key Takeaway</label>
-            <textarea value={form.takeaway} onChange={(e) => update("takeaway", e.target.value)}
-              placeholder="The one lesson you learned..." rows={2} className="input-dark" style={{ resize: 'none' }} />
+            <label className="field-label">Key takeaway</label>
+            <textarea className="input-dark" rows={2} style={{ resize: "vertical" }} value={form.takeaway} onChange={(e) => update("takeaway", e.target.value)} placeholder="The one idea that stuck with you" />
           </div>
 
-          {/* Quote */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Memorable Quote</label>
-            <textarea value={form.quote} onChange={(e) => update("quote", e.target.value)}
-              placeholder="A quote that stuck with you..." rows={2} className="input-dark" style={{ resize: 'none' }} />
+            <label className="field-label">Key notes (one per line)</label>
+            <textarea className="input-dark" rows={5} style={{ resize: "vertical" }} value={form.notes} onChange={(e) => update("notes", e.target.value)} placeholder={"Systems beat goals\nMake good habits obvious and easy\n..."} />
           </div>
-        </form>
+
+          <div>
+            <label className="field-label">Favourite quote</label>
+            <textarea className="input-dark" rows={2} style={{ resize: "vertical" }} value={form.quote} onChange={(e) => update("quote", e.target.value)} />
+          </div>
+        </div>
 
         {/* Actions */}
-        <div style={{ 
-          display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem',
-          padding: '1.25rem 1.5rem', borderTop: '1px solid var(--border-color)'
-        }}>
-          <button type="button" onClick={onClose} className="btn-ghost" style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem' }}>Cancel</button>
-          <button onClick={handleSubmit} disabled={!form.title.trim() || !form.author.trim()}
-            className="btn-primary" style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem', opacity: (!form.title.trim() || !form.author.trim()) ? 0.4 : 1, cursor: (!form.title.trim() || !form.author.trim()) ? 'not-allowed' : 'pointer' }}>
-            {bookToEdit ? "Save Changes" : "Add Book"}
-          </button>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem", padding: "1rem 1.5rem", borderTop: "1px solid var(--border-color)" }}>
+          <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn-primary" disabled={!canSave}>{isEdit ? "Save changes" : "Add book"}</button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

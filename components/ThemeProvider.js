@@ -1,56 +1,42 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 const ThemeContext = createContext({
   theme: "dark",
   toggleTheme: () => {},
+  mounted: false,
 });
 
-export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState("dark");
-  const [mounted, setMounted] = useState(false);
+// The inline script in app/layout.js puts "dark" or "light" on <html> before
+// React loads. We read the theme from that class, so there is one source of truth.
+function subscribeToThemeClass(callback) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+const getThemeSnapshot = () =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";
+const getServerThemeSnapshot = () => "dark";
 
-  useEffect(() => {
-    // Determine the theme on mount
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme) {
-      setTheme(savedTheme);
-      // Ensure current class matches saved preference
-      if (savedTheme === "dark") {
-        document.documentElement.classList.add("dark");
-        document.documentElement.classList.remove("light");
-      } else {
-        document.documentElement.classList.add("light");
-        document.documentElement.classList.remove("dark");
-      }
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const initialTheme = prefersDark ? "dark" : "light";
-      setTheme(initialTheme);
-      if (initialTheme === "dark") {
-        document.documentElement.classList.add("dark");
-        document.documentElement.classList.remove("light");
-      } else {
-        document.documentElement.classList.add("light");
-        document.documentElement.classList.remove("dark");
-      }
-    }
-    setMounted(true);
-  }, []);
+const noopSubscribe = () => () => {};
+
+function applyTheme(theme) {
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  document.documentElement.classList.toggle("light", theme !== "dark");
+}
+
+export function ThemeProvider({ children }) {
+  const theme = useSyncExternalStore(subscribeToThemeClass, getThemeSnapshot, getServerThemeSnapshot);
+  // false during SSR/hydration, true once running in the browser
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    localStorage.setItem("theme", nextTheme);
-    
-    if (nextTheme === "dark") {
-      document.documentElement.classList.add("dark");
-      document.documentElement.classList.remove("light");
-    } else {
-      document.documentElement.classList.add("light");
-      document.documentElement.classList.remove("dark");
-    }
+    applyTheme(nextTheme);
+    try {
+      localStorage.setItem("theme", nextTheme);
+    } catch {}
   };
 
   return (

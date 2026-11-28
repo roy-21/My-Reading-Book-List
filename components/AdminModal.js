@@ -8,11 +8,13 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError("");
     setSuccessMsg("");
 
@@ -25,7 +27,9 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
       return;
     }
 
-    const isSuccess = onAuthenticate({ username: username.trim(), password: password.trim() });
+    setSubmitting(true);
+    const isSuccess = await onAuthenticate({ username: username.trim(), password });
+    setSubmitting(false);
     if (isSuccess) {
       setSuccessMsg("Admin Mode Unlocked successfully!");
       setUsername("");
@@ -48,7 +52,7 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
     <div style={{
       position: 'fixed', inset: 0, zIndex: 100,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(10px)',
+      background: 'rgba(8, 9, 11, 0.75)', backdropFilter: 'blur(10px)',
       padding: '1rem'
     }}>
       <div
@@ -65,17 +69,17 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
         {/* Header */}
         <div style={{
           padding: '1.25rem 1.5rem',
-          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(79, 70, 229, 0.05))',
+          background: 'linear-gradient(135deg, rgba(var(--accent-rgb), 0.1), rgba(var(--accent-rgb), 0.05))',
           borderBottom: '1px solid var(--border-color)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between'
         }}>
           <div className="flex items-center gap-2.5">
             <div style={{
               width: 36, height: 36, borderRadius: 10,
-              background: isAdmin ? 'rgba(16, 185, 129, 0.15)' : 'rgba(99, 102, 241, 0.15)',
-              border: `1px solid ${isAdmin ? 'rgba(16, 185, 129, 0.3)' : 'rgba(99, 102, 241, 0.3)'}`,
+              background: isAdmin ? 'rgba(16, 185, 129, 0.15)' : 'rgba(var(--accent-rgb), 0.15)',
+              border: `1px solid ${isAdmin ? 'rgba(16, 185, 129, 0.3)' : 'rgba(var(--accent-rgb), 0.3)'}`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: isAdmin ? '#10b981' : '#818cf8'
+              color: isAdmin ? '#10b981' : 'var(--accent-text)'
             }}>
               {isAdmin ? <ShieldCheck size={18} /> : <Lock size={18} />}
             </div>
@@ -201,7 +205,7 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
               )}
 
               <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--bg-input)', padding: '0.6rem 0.85rem', borderRadius: 8, border: '1px solid var(--border-color)', lineHeight: 1.4 }}>
-                💡 <strong>Tip:</strong> Visitors on Vercel get Read-Only view. Only you with the correct Admin credentials can add, edit, or delete books.
+                💡 <strong>Tip:</strong> Visitors get a read-only view. Changes you make as admin are saved on the server, so every visitor sees them.
               </div>
 
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.25rem' }}>
@@ -216,9 +220,10 @@ export default function AdminModal({ isOpen, onClose, onAuthenticate, isAdmin, o
                 <button
                   type="submit"
                   className="btn-primary flex items-center justify-center gap-1.5"
-                  style={{ flex: 1, padding: '0.55rem', fontSize: '0.8rem' }}
+                  style={{ flex: 1, padding: '0.55rem', fontSize: '0.8rem', opacity: submitting ? 0.6 : 1 }}
+                  disabled={submitting}
                 >
-                  <Unlock size={14} /> Unlock Admin
+                  <Unlock size={14} /> {submitting ? "Checking..." : "Unlock Admin"}
                 </button>
               </div>
             </form>
